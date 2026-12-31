@@ -1,0 +1,92 @@
+:root {
+  --bg: #070b1f;
+  --panel: #111a42;
+  --panel-light: #1c2860;
+  --ink: #ffffff;
+  --muted: #a9b4e0;
+  --loud: #19e3ff;
+  --high: #ff4fb0;
+  --long: #b4ff3d;
+  --gold: #ffd60a;
+  --hot: #ff4a2e;
+  --numbers: Orbitron, sans-serif;
+  /* Everything is sized in rem, so the whole interface grows with the screen. */
+  font-size: clamp(12px, min(1.25vw, 2vh), 48px);
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: radial-gradient(ellipse at 50% 110%, #24308a 0%, transparent 60%), var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: 'Baloo 2', sans-serif;
+  font-weight: 600;
+  line-height: 1.25;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  touch-action: manipulation;
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+}
+:focus-visible {
+  outline: 0.25rem solid var(--gold);
+  outline-offset: 0.15rem;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.6rem;
+  padding: 0.4rem 1.6rem;
+  border-radius: 1.2rem;
+  background: var(--panel-light);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.button:active {
+  transform: scale(0.96);
+}
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.button.primary {
+  background: var(--long);
+  color: #10200a;
+}
+.button.danger {
+  background: #b3202a;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+*.local
+.eslintcache
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Recordings of children never belong into the repository.
+/aufnahmen/
+kreisch-cockpit-*.zip
