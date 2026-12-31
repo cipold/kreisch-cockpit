@@ -21,9 +21,9 @@ const formatter = (digits: number) => {
 }
 
 export const CATEGORIES: Record<CategoryKey, Category> = {
-  loud: { key: 'loud', title: 'Am lautesten', short: 'Lautstärke', unit: 'dB', value: (m) => m.maxDb, format: formatter(1) },
-  high: { key: 'high', title: 'Am höchsten', short: 'Tonhöhe', unit: 'Hz', value: (m) => m.maxHz, format: formatter(0) },
-  long: { key: 'long', title: 'Am längsten', short: 'Dauer', unit: 's', value: (m) => m.durationS, format: formatter(1) },
+  loud: { key: 'loud', title: 'LAUT', short: 'Lautstärke', unit: 'dB', value: (m) => m.maxDb, format: formatter(1) },
+  high: { key: 'high', title: 'HOCH', short: 'Tonhöhe', unit: 'Hz', value: (m) => m.maxHz, format: formatter(0) },
+  long: { key: 'long', title: 'LANG', short: 'Dauer', unit: 's', value: (m) => m.durationS, format: formatter(1) },
 }
 export const CATEGORY_LIST = Object.values(CATEGORIES)
 
