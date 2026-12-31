@@ -27,9 +27,11 @@
   "dependencies": {
     "@fontsource/baloo-2": "^6.0.2",
     "@fontsource/orbitron": "^6.0.0",
+    "@mediapipe/face_detection": "0.4.1646425229",
     "canvas-confetti": "^1.9.4",
     "fflate": "^0.8.4",
     "fft.js": "^4.0.4",
+    "gifenc": "^1.0.3",
     "idb": "^8.0.4",
     "uplot": "^1.6.32"
   },

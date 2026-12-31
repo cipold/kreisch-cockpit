@@ -1,16 +1,26 @@
 # Kreisch-Cockpit
 
 Web-App für einen Kreischwettbewerb: Wer ist am lautesten, am höchsten und am längsten?
-Sie läuft vollständig im Browser. Listen und Aufnahmen bleiben auf dem Gerät.
+Dazu acht Spiele für die Gruppe, die nur mit der Stimme gesteuert werden, schon das Auswahlmenü.
+Mit einer Kamera entsteht zu jedem Kreischen ein GIF.
+Sie läuft vollständig im Browser. Listen, Aufnahmen und GIFs bleiben auf dem Gerät.
 
 **[Jetzt kreischen](https://cipold.github.io/kreisch-cockpit/)**. Nach dem ersten Öffnen funktioniert die App auch offline.
 
 ## Vor dem Wettbewerb
 
-1. Seite auf dem Gerät öffnen, Mikrofon erlauben, Vollbild einschalten.
+1. Seite auf dem Gerät öffnen, Mikrofon und Kamera erlauben, Vollbild einschalten. Wer keine Bilder der Kinder möchte, schaltet die GIFs im Betreuer-Menü aus.
 2. Abstand zum Mikrofon markieren (1 bis 2 m). Erscheint „Zu nah am Mikro!“, den Abstand vergrößern oder den Mikrofonpegel im System senken.
 3. Betreuer-Menü öffnen (Zahnrad 1,5 s gedrückt halten) und die Dezibel abgleichen.
 4. Nach dem Wettbewerb dort eine Sicherung speichern. Die Daten gehören zu Browser und Adresse; wer die Browserdaten löscht, löscht auch sie.
+
+## Spiele
+
+Auf der Startseite „Spiele“ antippen. Ein tiefes oder hohes Kreischen zeigt auf ein Spiel, ein zweites, getrenntes Kreischen in derselben Höhe wählt es aus. Antippen geht auch.
+
+- Das Mikrofon hört nur die Summe aller Stimmen. Bei Spielen mit Tonhöhe (Flieger, Landung, Echo) kreischt immer nur ein Kind, die anderen sind still.
+- Stimmen ermüden: kurze Runden, zwischendurch trinken, laute und leise Spiele abwechseln.
+- Rekorde bleiben auf dem Gerät. Sie sind nicht Teil der Sicherung.
 
 ## So wird gemessen
 
@@ -20,6 +30,8 @@ Sie läuft vollständig im Browser. Listen und Aufnahmen bleiben auf dem Gerät.
 | Tonhöhe       | Grundton der Stimme, etwa 110 ms stabil. Gemessen wird, solange der stärkste Peak mindestens 25 dB über dem Median des Spektrums und 65 dB laut ist. Es zählt der Grundton (ab 90 Hz), dessen Obertöne das Spektrum am besten erklären, über die Zeit verfolgt (`src/lib/analysis/pitch.ts`). |
 | Dauer         | Vom Überschreiten der Startschwelle, solange ein Ton klar hervorsticht: 15 dB über dem Median des Spektrums und höchstens 15 dB leiser als der Median der letzten Sekunde. Fehlt er 0,25 s lang, ist Schluss. Höchstens 60 s.                                                                 |
 | Startschwelle | Mindestens 75 dB und 15 dB über dem Raum, der während des Countdowns gemessen wird.                                                                                                                                                                                                           |
+
+Das GIF entsteht aus Bildern am Start, alle 2 Sekunden und am Ende des Kreischens und ersetzt das Tier des Kindes. Zum Schluss zoomt es auf das Gesicht. Die Gesichtserkennung läuft auf dem Gerät und schickt nichts ins Internet. Ohne Kamera bleibt das Tier.
 
 Das Tier eines Kindes folgt aus seinen besten Werten (`src/lib/game/animal.ts`) und ist in allen Listen gleich.
 
@@ -46,7 +58,9 @@ auf Wunsch mit anderen Schwellen. Der Ordner `aufnahmen/` ist von Git ausgenomme
 
 - `src/lib/analysis`: Messung ohne Browser-Abhängigkeiten. Anzeige, Ergebnis und Wiedergabe nutzen dieselben `ScreamTrack`-Daten.
 - `src/lib/audio`: Mikrofon, Wiedergabe, Geräusche
+- `src/lib/camera`: Bilder beim Kreischen, Gesichtserkennung (MediaPipe), GIF
 - `src/lib/game`: Spielablauf, Bestenlisten, Vergleiche
+- `src/lib/arcade`: Spiele mit gemeinsamem Rahmen; Aufbau, Regeln und ein neues Spiel hinzufügen: [docs/spiele.md](docs/spiele.md)
 - `src/lib/storage`: IndexedDB, WAV, Sicherung
 - `src/lib/ui`, `src/lib/screens`: Instrumente und Bildschirme
 

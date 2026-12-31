@@ -12,7 +12,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: {
+        // The last three belong to the face detection.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,tflite,binarypb}'],
+        maximumFileSizeToCacheInBytes: 7_000_000,
+      },
       manifest: {
         name: 'Kreisch-Cockpit',
         short_name: 'Kreischen',

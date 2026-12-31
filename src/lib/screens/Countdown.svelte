@@ -1,8 +1,13 @@
 <script lang="ts">
-  let { count }: { count: number | null } = $props()
+  import ArrowLeft from '~icons/lucide/arrow-left'
+
+  let { count, view = null, oncancel }: { count: number | null; view?: MediaStream | null; oncancel?: () => void } = $props()
 </script>
 
+<svelte:window onkeydown={(event) => event.key === 'Escape' && oncancel?.()} />
+
 <main>
+  {#if oncancel}<button class="button cancel" onclick={oncancel}><ArrowLeft /> Zurück</button>{/if}
   <div class="lights" aria-hidden="true">
     {#each [3, 2, 1] as light (light)}
       <span class={{ on: count !== null && count <= light }}></span>
@@ -10,14 +15,35 @@
   </div>
   {#if count === null}
     <p class="hint">Mikrofon startet …</p>
-    <p class="small">Falls der Browser fragt: Mikrofon bitte erlauben.</p>
+    <p class="small">Falls der Browser fragt: bitte erlauben.</p>
   {:else}
     {#key count}<div class="count" role="timer">{count}</div>{/key}
     <p class="hint">Hol tief Luft!</p>
   {/if}
+  {#if view}
+    <!-- Like a mirror, so that the child finds the right place in front of the camera. -->
+    <video {@attach (video) => void (video.srcObject = view)} autoplay muted playsinline aria-label="Bild der Kamera"></video>
+  {/if}
 </main>
 
 <style>
+  .cancel {
+    position: absolute;
+    left: 1.5rem;
+    top: 1.2rem;
+  }
+  /* In the corner, where it moves nothing. */
+  video {
+    position: absolute;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    width: min(18rem, 24vh, 34vw);
+    aspect-ratio: 1;
+    border: 0.35rem solid var(--gold);
+    border-radius: 24%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
   main {
     height: 100%;
     /* The digits fly in larger than the screen. */

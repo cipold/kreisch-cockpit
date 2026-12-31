@@ -23,6 +23,9 @@
     if (document.visibilityState === 'visible') await navigator.wakeLock?.request('screen').catch(() => {})
   }
 
+  // Loaded beside the start page: the contest does not wait for the games, and they are there when somebody taps.
+  const arcade = import('./lib/arcade/Arcade.svelte')
+
   onMount(() => {
     void game.load()
     void keepScreenOn()
@@ -36,18 +39,21 @@
 {:else if screen.name === 'preparing'}
   <Countdown count={null} />
 {:else if screen.name === 'countdown'}
-  <Countdown count={screen.count} />
+  <Countdown count={screen.count} view={game.cameraView} />
 {:else if screen.name === 'listening' || screen.name === 'stopped'}
   <Play session={screen.session} stopped={screen.name === 'stopped'} />
 {:else if screen.name === 'result'}
-  <Result scream={screen.scream} />
+  <Result scream={screen.scream} gif={screen.gif} />
 {:else if screen.name === 'replay'}
   <Replay
     scream={screen.scream}
     name={screen.entry.name}
+    picture={game.gifOf(screen.entry) ?? game.latestGifOf(screen.entry.name)}
     icon={game.playerOf(screen.entry.name)?.animal.icon}
     onclose={() => (game.screen = { name: 'home' })}
   />
+{:else if screen.name === 'arcade'}
+  {#await arcade then { default: Arcade }}<Arcade />{/await}
 {:else if screen.name === 'admin'}
   <Admin />
 {:else}

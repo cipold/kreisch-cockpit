@@ -1,6 +1,7 @@
 <script lang="ts">
   import confetti from 'canvas-confetti'
   import { onMount } from 'svelte'
+  import Download from '~icons/lucide/download'
   import PlayIcon from '~icons/lucide/play'
   import type { RecordedScream } from '../analysis/session'
   import { playFanfare } from '../audio/sounds'
@@ -8,11 +9,17 @@
   import { compare } from '../game/compare'
   import { game } from '../game/game.svelte'
   import { CATEGORY_LIST, cleanName, isRecord, playerKey } from '../game/leaderboard'
+  import Avatar from '../ui/Avatar.svelte'
   import Emoji from '../ui/Emoji.svelte'
   import Message from '../ui/Message.svelte'
   import Replay from './Replay.svelte'
 
-  let { scream }: { scream: RecordedScream } = $props()
+  let { scream, gif }: { scream: RecordedScream; gif: ArrayBuffer | null } = $props()
+
+  // A result always shows one scream; another one creates a new component.
+  // svelte-ignore state_referenced_locally
+  const picture = gif ? URL.createObjectURL(new Blob([gif], { type: 'image/gif' })) : undefined
+  onMount(() => () => picture && URL.revokeObjectURL(picture))
 
   const cards = $derived(
     CATEGORY_LIST.map((category) => {
@@ -38,7 +45,7 @@
     event.preventDefault()
     if (!cleanName(name) || saving) return
     saving = true
-    await game.saveScream(scream, name)
+    await game.saveScream(scream, name, gif)
     saving = false
   }
 
@@ -76,7 +83,7 @@
     </div>
 
     <div class="profile">
-      {#key animal.icon}<span class="big"><Emoji name={animal.icon} /></span>{/key}
+      {#key animal.icon}<span class="big"><Avatar {picture} icon={animal.icon} /></span>{/key}
       <p>Du kreischst wie <strong>{animal.name}</strong>!</p>
     </div>
 
@@ -100,7 +107,10 @@
       {:else if suggestions.length > 0}
         <div class="names" role="group" aria-label="Frühere Namen">
           {#each suggestions as player (player.key)}
-            <button type="button" class="chip" onclick={() => (name = player.name)}><Emoji name={player.animal.icon} /> {player.name}</button>
+            <button type="button" class="chip" onclick={() => (name = player.name)}>
+              <Avatar picture={game.latestGifOf(player.name)} icon={player.animal.icon} />
+              {player.name}
+            </button>
           {/each}
         </div>
       {/if}
@@ -108,6 +118,7 @@
 
     <footer>
       <button class="button" onclick={() => (listening = true)}><PlayIcon /> Anhören</button>
+      {#if picture}<a class="button" href={picture} download="kreischen.gif"><Download /> GIF</a>{/if}
       <button class="button quiet" onclick={() => (discarding = true)}>Nicht speichern</button>
     </footer>
   </main>
@@ -277,6 +288,8 @@
     text-align: center;
   }
   footer {
+    flex-wrap: wrap;
+    gap: 0.6rem;
     display: flex;
     justify-content: space-between;
   }

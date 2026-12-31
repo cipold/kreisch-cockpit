@@ -4,6 +4,7 @@
   import Settings from '~icons/lucide/settings'
   import { game } from '../game/game.svelte'
   import { CATEGORY_LIST, LIST_LENGTH, playerKey, topList } from '../game/leaderboard'
+  import Avatar from '../ui/Avatar.svelte'
   import Emoji from '../ui/Emoji.svelte'
 
   let { highlight }: { highlight?: string } = $props()
@@ -73,7 +74,9 @@
                   onclick={() => game.replay(item.entry)}
                 >
                   <span class="rank">{i + 1}</span>
-                  <span class="animal"><Emoji name={game.playerOf(item.entry.name)!.animal.icon} /></span>
+                  <span class="animal">
+                    <Avatar picture={game.gifOf(item.entry) ?? game.latestGifOf(item.entry.name)} icon={game.playerOf(item.entry.name)!.animal.icon} />
+                  </span>
                   <span class="text">
                     <span class="name">{item.entry.name}</span>
                     <span class="value">{category.format(item.value)} <small>{category.unit}</small> <span class="listen"><PlayIcon /></span></span>
@@ -93,7 +96,10 @@
     {#if unlisted}
       <p>Super gekreischt, {unlisted.name}! {hasBetter ? 'Aber du warst schon mal noch besser.' : 'Für die Top 5 hat es noch nicht gereicht.'}</p>
     {/if}
-    <button class="start" onclick={() => game.start()}>START</button>
+    <div class="buttons">
+      <button class="start" onclick={() => game.start()}>START</button>
+      <button class="games" onclick={() => (game.screen = { name: 'arcade' })}><Emoji name="video-game" /> SPIELE</button>
+    </div>
   </footer>
 </main>
 
@@ -324,6 +330,29 @@
     letter-spacing: 0.06em;
     animation: breathe 1.2s infinite alternate ease-in-out;
   }
+  .buttons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.6rem;
+    max-width: 100%;
+  }
+  .games {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.6rem 2rem;
+    border: 0.3rem solid var(--loud);
+    border-radius: 6rem;
+    background: var(--panel-light);
+    font: 900 2rem/1.5 var(--numbers);
+  }
+  .games :global(.emoji) {
+    font-size: 3rem;
+  }
+  .games:active {
+    background: var(--panel);
+  }
   .start:active {
     background: #a80f17;
   }
@@ -360,10 +389,22 @@
       position: sticky;
       bottom: 1rem;
     }
-    .start {
+    .buttons {
       width: 100%;
+      gap: 0.8rem;
+    }
+    .start {
+      flex: 1;
+      min-width: 0;
       padding-inline: 0;
-      font-size: min(5rem, 15vw);
+      font-size: min(4.4rem, 11vw);
+    }
+    .games {
+      flex-direction: column;
+      gap: 0;
+      padding: 0.4rem 1.4rem;
+      border-radius: 2.4rem;
+      font-size: 1.2rem;
     }
   }
   @media (min-width: 601px) and (max-height: 559px) {
@@ -412,6 +453,13 @@
       border-width: 0.3rem;
       font-size: 2.8rem;
       line-height: 1.25;
+    }
+    .games {
+      padding: 0.2rem 1.6rem;
+      font-size: 1.6rem;
+    }
+    .games :global(.emoji) {
+      font-size: 2.4rem;
     }
   }
 </style>

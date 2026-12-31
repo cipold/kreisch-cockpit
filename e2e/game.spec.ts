@@ -1,5 +1,8 @@
+import { icons } from '@iconify-json/fluent-emoji'
 import type { Locator } from '@playwright/test'
-import { expect, openAdmin, shot, test } from './fixtures'
+import { expect, misfits, openAdmin, shot, test } from './fixtures'
+
+const drawnFace = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="600" height="600">${icons.icons.girl!.body}</svg>`
 
 test('a whole round: scream, save, list, replay, manage names', async ({ page }) => {
   test.setTimeout(60_000)
@@ -26,6 +29,8 @@ test('a whole round: scream, save, list, replay, manage names', async ({ page })
 
   await expect(page.getByLabel('Wie heißt du?')).toBeVisible()
   await expect(page.getByText('Neuer Rekord!')).toHaveCount(3)
+  await expect(page.locator('.profile img')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'GIF' })).toBeVisible()
   await page.waitForTimeout(700)
   await shot(page, '05-result')
   const seconds = await page.locator('section.long .value').innerText()
@@ -37,6 +42,7 @@ test('a whole round: scream, save, list, replay, manage names', async ({ page })
   await expect(rows).toHaveCount(3)
   await page.reload()
   await expect(rows).toHaveCount(3)
+  await expect(page.locator('.row img')).toHaveCount(3)
 
   await rows.first().click()
   await expect(page.getByTestId('seconds')).toHaveText(seconds.replace(/\s*s$/, ''), { timeout: 8000 })
@@ -62,7 +68,89 @@ test('a whole round: scream, save, list, replay, manage names', async ({ page })
   await page.getByRole('button', { name: 'Okay' }).click()
   await page.getByRole('button', { name: 'Zurück' }).click()
   await expect(page.getByRole('button', { name: /^Platz 1: Pia/ })).toHaveCount(3)
+  await expect(page.locator('.row img')).toHaveCount(3)
 })
+
+test('the GIF ends with a zoom to the face, found on the device', async ({ page }) => {
+  test.setTimeout(60_000)
+  const foreign: string[] = []
+  page.on('request', (request) => {
+    if (/^https?:\/\/(?!localhost)/.test(request.url())) foreign.push(request.url())
+  })
+  // A drawn face far on the right in front of a blue wall instead of the camera.
+  await page.evaluate(async (svg) => {
+    const image = new Image()
+    image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: 960, height: 720 })
+    const context = canvas.getContext('2d')!
+    setInterval(() => {
+      context.fillStyle = '#0000ff'
+      context.fillRect(0, 0, 960, 720)
+      context.drawImage(image, 580, 200, 300, 300)
+    }, 50)
+    const { mediaDevices } = navigator
+    const original = mediaDevices.getUserMedia.bind(mediaDevices)
+    mediaDevices.getUserMedia = (constraints) => (constraints?.video ? Promise.resolve(canvas.captureStream(20)) : original(constraints))
+  }, drawnFace)
+  await page.getByRole('button', { name: 'START' }).click()
+  await expect(page.locator('.profile img')).toBeVisible({ timeout: 20_000 })
+  await shot(page, '10-zoom')
+  if (process.env.SCREENSHOTS) {
+    const download = page.waitForEvent('download')
+    await page.getByRole('link', { name: 'GIF' }).click()
+    await (await download).saveAs(`${process.env.SCREENSHOTS}/zoom.gif`)
+  }
+  /** Share of the wall in the first and in the last picture of the GIF, which the face covers more and more. */
+  const { count, wall } = await page.getByRole('link', { name: 'GIF' }).evaluate(async (link: HTMLAnchorElement) => {
+    const decoder = new ImageDecoder({ data: await (await fetch(link.href)).arrayBuffer(), type: 'image/gif' })
+    await Promise.all([decoder.tracks.ready, decoder.completed])
+    const count = decoder.tracks.selectedTrack!.frameCount
+    const wall = []
+    for (const frameIndex of [0, count - 1]) {
+      const { image } = await decoder.decode({ frameIndex })
+      const context = new OffscreenCanvas(240, 240).getContext('2d')!
+      context.drawImage(image, 0, 0)
+      const { data } = context.getImageData(0, 0, 240, 240)
+      let blue = 0
+      for (let i = 0; i < data.length; i += 4) if (data[i + 2]! > 200 && data[i]! < 60 && data[i + 1]! < 60) blue++
+      wall.push(blue / (240 * 240))
+    }
+    return { count, wall }
+  })
+  expect(count).toBeGreaterThan(8)
+  expect(wall[0]).toBeGreaterThan(0.75)
+  expect(wall[1]).toBeLessThan(0.6)
+  expect(foreign).toEqual([])
+})
+
+for (const reason of ['missing', 'switched off'])
+  test(`the animals stay when the camera is ${reason}`, async ({ page }) => {
+    test.setTimeout(60_000)
+    const cameraRequests = await page.evaluateHandle((missing) => {
+      const requests: string[] = []
+      const { mediaDevices } = navigator
+      const original = mediaDevices.getUserMedia.bind(mediaDevices)
+      mediaDevices.getUserMedia = (constraints) => {
+        if (!constraints?.video) return original(constraints)
+        requests.push('video')
+        return missing ? Promise.reject(new DOMException('No camera', 'NotFoundError')) : original(constraints)
+      }
+      return requests
+    }, reason === 'missing')
+    if (reason === 'switched off') {
+      await openAdmin(page)
+      await page.getByLabel('GIFs aufnehmen').uncheck()
+      await page.getByRole('button', { name: 'Zurück' }).click()
+    }
+    await page.getByRole('button', { name: 'START' }).click()
+    await page.getByLabel('Wie heißt du?').fill('Mia', { timeout: 20_000 })
+    await expect(page.locator('.profile .emoji')).toBeVisible()
+    await page.getByRole('button', { name: 'Speichern', exact: true }).click()
+    await expect(page.locator('.row .animal .emoji')).toHaveCount(3)
+    await expect(page.locator('.row img')).toHaveCount(0)
+    expect(await cameraRequests.jsonValue()).toHaveLength(reason === 'missing' ? 1 : 0)
+  })
 
 test('earlier names are offered and can be tapped', async ({ page }) => {
   test.setTimeout(60_000)
@@ -114,45 +202,19 @@ test.describe('without a scream', () => {
 
 test('every screen fits into windows of any size', async ({ page }) => {
   test.setTimeout(60_000)
-  // Around the limits between the layouts, and some odd sizes.
-  const widths = [320, 375, 520, 600, 601, 700, 701, 768, 800, 959, 960, 1024, 1366]
-  const heights = [340, 480, 511, 559, 560, 600, 768, 1100]
-  /** Sizes in which something is wider than the window or a text sticks out of its box. */
-  const misfits = async (box: string, content: string) => {
-    const found: string[] = []
-    for (const width of widths)
-      for (const height of heights) {
-        await page.setViewportSize({ width, height })
-        const fits = await page.evaluate(
-          ([box, content]) =>
-            document.documentElement.scrollWidth <= innerWidth &&
-            [...document.querySelectorAll(box!)].every((outer) => {
-              const o = outer.getBoundingClientRect()
-              return [...outer.querySelectorAll(content!)].every((inner) => {
-                const i = inner.getBoundingClientRect()
-                return i.left >= o.left - 1 && i.right <= o.right + 1 && i.top >= o.top - 1 && i.bottom <= o.bottom + 1
-              })
-            }),
-          [box, content],
-        )
-        if (!fits) found.push(`${width}x${height}`)
-      }
-    return found
-  }
-
   await page.getByRole('button', { name: 'START' }).click()
   await page.getByLabel('Wie heißt du?').fill('Mia', { timeout: 20_000 })
-  expect(await misfits('.cards section', 'h2, p, .animal')).toEqual([])
+  expect(await misfits(page, '.cards section', 'h2, p, .animal')).toEqual([])
   await page.getByRole('button', { name: 'Speichern', exact: true }).click()
   const row = page.getByRole('button', { name: /^Platz 1/ }).first()
   await expect(row).toBeVisible()
-  expect(await misfits('.row', '.text, .animal')).toEqual([])
+  expect(await misfits(page, '.row', '.text, .animal')).toEqual([])
   await row.click()
   await expect(page.locator('.who')).toBeVisible()
-  expect(await misfits('.instruments', '.clock, canvas')).toEqual([])
+  expect(await misfits(page, '.instruments', '.clock, canvas')).toEqual([])
   await page.getByRole('button', { name: 'Zurück' }).click()
   await openAdmin(page)
-  expect(await misfits('main section', 'button')).toEqual([])
+  expect(await misfits(page, 'main section', 'button')).toEqual([])
 })
 
 for (const viewport of [

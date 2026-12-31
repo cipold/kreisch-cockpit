@@ -1,6 +1,6 @@
 import { audioContext } from './context'
 
-function tone(context: AudioContext, hz: number, startS: number, durationS: number, volume: number, type: OscillatorType = 'triangle') {
+export function tone(context: AudioContext, hz: number, startS: number, durationS: number, volume: number, type: OscillatorType = 'triangle') {
   const start = context.currentTime + startS
   const oscillator = new OscillatorNode(context, { frequency: hz, type })
   const gain = new GainNode(context, { gain: 0 })

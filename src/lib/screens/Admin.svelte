@@ -5,9 +5,10 @@
   import Pencil from '~icons/lucide/pencil'
   import Trash from '~icons/lucide/trash'
   import Upload from '~icons/lucide/upload'
+  import { clearBest } from '../arcade/records'
   import { game } from '../game/game.svelte'
-  import { CATEGORY_LIST, cleanName, type Player } from '../game/leaderboard'
-  import Emoji from '../ui/Emoji.svelte'
+  import { CATEGORY_LIST, cleanName, playerKey, type Player } from '../game/leaderboard'
+  import Avatar from '../ui/Avatar.svelte'
   import Message from '../ui/Message.svelte'
   import Calibration from './Calibration.svelte'
 
@@ -68,7 +69,7 @@
             {:else}
               <div class="player">
                 <button class="who" aria-expanded={open === player.key} onclick={() => (open = open === player.key ? null : player.key)}>
-                  <Emoji name={player.animal.icon} />
+                  <Avatar picture={game.latestGifOf(player.name)} icon={player.animal.icon} />
                   {player.name} <span class="muted">{screams(player.count)}</span>
                 </button>
                 <button class="button icon" aria-label="{player.name} umbenennen" onclick={() => ((renaming = player.key), (newName = player.name))}>
@@ -92,6 +93,9 @@
                     {const value = $derived(category.value(entry.metrics))}
                     <span>{value === null ? '–' : category.format(value)} {category.unit}</span>
                   {/each}
+                  {#if game.gifOf(entry)}
+                    <a class="button icon" aria-label="GIF speichern" href={game.gifOf(entry)} download="kreischen-{playerKey(entry.name)}.gif"><Download /></a>
+                  {/if}
                   <button
                     class="button icon danger"
                     aria-label="Aufnahme löschen"
@@ -111,7 +115,7 @@
       <Calibration />
       <section>
         <h2>Daten</h2>
-        <p class="muted">Alles liegt nur in diesem Browser. Eine Sicherung enthält die Listen und alle Aufnahmen.</p>
+        <p class="muted">Alles liegt nur in diesem Browser. Eine Sicherung enthält die Listen, alle Aufnahmen und GIFs.</p>
         <div class="actions">
           <button class="button" disabled={game.entries.length === 0} onclick={download}><Download /> Sicherung speichern</button>
           <label class="button">
@@ -128,7 +132,17 @@
           >
             <Trash /> Alles löschen
           </button>
+          <button class="button danger" onclick={() => (question = { text: 'Die Rekorde aller Spiele für immer löschen?', action: async () => clearBest() })}>
+            <Trash /> Spiele-Rekorde löschen
+          </button>
         </div>
+      </section>
+      <section>
+        <h2>Kamera</h2>
+        <p class="muted">Macht beim Kreischen ein GIF: am Start, alle 2 Sekunden und am Ende. Es ersetzt das Tier und bleibt auf diesem Gerät.</p>
+        <label class="switch">
+          <input type="checkbox" checked={game.cameraWanted} onchange={(event) => game.setCameraWanted(event.currentTarget.checked)} /> GIFs aufnehmen
+        </label>
       </section>
       <section>
         <h2>Technik</h2>
@@ -233,7 +247,19 @@
     user-select: text;
     -webkit-user-select: text;
   }
-  label input {
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+  .switch input {
+    width: 2rem;
+    height: 2rem;
+    accent-color: var(--long);
+  }
+  label.button input {
     position: absolute;
     width: 1px;
     opacity: 0;

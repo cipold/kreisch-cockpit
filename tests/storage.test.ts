@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { ScreamSession } from '../src/lib/analysis/session'
 import { analysisSettings, DEFAULT_SETTINGS } from '../src/lib/analysis/settings'
 import { synthScream } from '../src/lib/analysis/synth'
+import { encodeGif } from '../src/lib/camera/gif'
 import { compare } from '../src/lib/game/compare'
 import { CATEGORIES, isRecord, playersOf, recordsOf, topList } from '../src/lib/game/leaderboard'
+import { openDB } from 'idb'
 import { createBackup, readBackup } from '../src/lib/storage/backup'
 import { Database } from '../src/lib/storage/database'
 import type { Entry } from '../src/lib/storage/entry'
@@ -30,6 +32,8 @@ function entry(name: string, maxDb: number, extra: Partial<Entry> = {}): Entry {
   }
 }
 const wav = encodeWav(Float32Array.of(0, 0.5, -0.5, 1, -1), 44100)
+
+const gif = await encodeGif([() => ({ width: 2, height: 1, data: Uint8ClampedArray.of(255, 0, 0, 255, 0, 0, 255, 255), ms: 100 })])
 
 describe('leaderboard', () => {
   it('lists every child once with the best value and five children in total', () => {
@@ -108,6 +112,32 @@ describe('storage', () => {
     expect(await db.recording(b.id)).toBeUndefined()
   })
 
+  it('keeps the data of the version without GIFs', async () => {
+    const old = await openDB('old', 1, {
+      upgrade(db) {
+        db.createObjectStore('entries', { keyPath: 'id' })
+        db.createObjectStore('recordings')
+      },
+    })
+    const a = entry('A', 1)
+    await old.put('entries', a)
+    await old.put('recordings', wav, a.id)
+    old.close()
+    const db = await Database.open('old')
+    expect(await db.entries()).toEqual([a])
+    expect((await db.recording(a.id))!.byteLength).toBe(wav.byteLength)
+    expect(await db.gif(a.id)).toBeUndefined()
+  })
+
+  it('saves and removes the GIF together with the entry', async () => {
+    const db = await Database.open('gifs')
+    const a = entry('A', 1)
+    await db.save([{ entry: a, wav, gif }])
+    expect(await db.gif(a.id)).toEqual(gif)
+    await db.remove([a.id])
+    expect(await db.gif(a.id)).toBeUndefined()
+  })
+
   it('measures an entry of an older version again', () => {
     const session = new ScreamSession(48000, DEFAULT_SETTINGS, 75)
     session.push(synthScream({ sampleRate: 48000, durationS: 1, hz: 2000 }))
@@ -125,6 +155,9 @@ describe('storage', () => {
     const restored = readBackup(createBackup([{ entry: a, wav }]))
     expect(restored[0]!.entry).toEqual(a)
     expect(new Uint8Array(restored[0]!.wav)).toEqual(new Uint8Array(wav))
+    expect(restored[0]!.gif).toBeUndefined()
+    expect(readBackup(createBackup([{ entry: a, wav, gif }]))[0]!.gif).toEqual(gif)
+    expect(() => readBackup(createBackup([{ entry: a, wav, gif: new ArrayBuffer(20) }]))).toThrow(/damaged/)
     const withList = (list: unknown) => zipSync({ 'bestenliste.json': strToU8(JSON.stringify(list)) })
     expect(() => readBackup(strToU8('no zip'))).toThrow()
     expect(() => readBackup(withList({ format: 'x', entries: [] }))).toThrow()

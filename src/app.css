@@ -65,8 +65,10 @@ button {
   padding: 0.4rem 1.6rem;
   border-radius: 1.2rem;
   background: var(--panel-light);
+  color: inherit;
   font-size: 1.5rem;
   font-weight: 800;
+  text-decoration: none;
 }
 .button:active {
   transform: scale(0.96);

@@ -10,9 +10,10 @@
   import { CATEGORIES } from '../game/leaderboard'
   import { animate } from '../ui/canvas'
   import Dashboard, { type DashboardState } from '../ui/Dashboard.svelte'
-  import Emoji from '../ui/Emoji.svelte'
+  import Avatar from '../ui/Avatar.svelte'
 
-  let { scream, name, icon, onclose }: { scream: RecordedScream; name: string; icon?: string; onclose: () => void } = $props()
+  let { scream, name, picture, icon, onclose }: { scream: RecordedScream; name: string; picture?: string | undefined; icon?: string; onclose: () => void } =
+    $props()
 
   // A replay always shows one recording; another one creates a new component.
   // svelte-ignore state_referenced_locally
@@ -54,7 +55,7 @@
   {#snippet header()}
     <button class="button back" onclick={onclose}><ArrowLeft /> Zurück</button>
     <span class="who">
-      {#if icon}<Emoji name={icon} />{/if}
+      {#if icon}<Avatar {picture} {icon} />{/if}
       {name}
     </span>
   {/snippet}

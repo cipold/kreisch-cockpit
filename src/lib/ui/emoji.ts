@@ -24,6 +24,7 @@ import stopwatch from '~icons/fluent-emoji/stopwatch'
 import tigerFace from '~icons/fluent-emoji/tiger-face'
 import trophy from '~icons/fluent-emoji/trophy'
 import unicorn from '~icons/fluent-emoji/unicorn'
+import videoGame from '~icons/fluent-emoji/video-game'
 import wolf from '~icons/fluent-emoji/wolf'
 
 /** Fluent Emoji by Microsoft (MIT): they look the same on every device, unlike the emoji of the system. */
@@ -53,5 +54,6 @@ export const EMOJI: Record<string, Component> = {
   'tiger-face': tigerFace,
   trophy,
   unicorn,
+  'video-game': videoGame,
   wolf,
 }
